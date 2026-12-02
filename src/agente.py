@@ -33,7 +33,7 @@ import random
 from ambiente import (ALCANCE, CUSTO, ENERGIA_MAX, RECARGA, SUSTO_MAX, SUSTO_TREMOR,
                       Casa, acoes_possiveis, aplicar, estado_inicial, objetivo,
                       porta_aberta, pontos_susto)
-from src.modelos import prever_susto
+from modelos import prever_susto
 
 
 # ===========================================================================
