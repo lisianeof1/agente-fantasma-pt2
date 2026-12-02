@@ -1,0 +1,29 @@
+Casa 199 (cenário desafiador, noite)
+  ana: adulto, sozinho=False, perfil escondido=cetico
+  bruno: adulto, sozinho=False, perfil escondido=normal
+
+Ingênuo (energia gasta: 14, sucesso)
+   1. derruba o quadro_chave em sala -> ninguém se assustou [energia 8]
+   2. se move de sala para corredor [energia 7]
+   3. remove o armario [energia 5]
+   4. se move de corredor para cozinha [energia 4]
+   5. se move de cozinha para biblioteca [energia 3]
+   6. usa o espelho_biblioteca (energia 3 -> 8) [energia 8]
+   7. se move de biblioteca para quarto [energia 7]
+   8. derruba o vaso_quarto em quarto -> ana +3 (3), bruno +3 (3) [energia 5]
+   9. derruba o livro_quarto em quarto -> ana +3 (6), bruno +3 (6) [energia 3]
+  10. faz barulho em quarto -> ana +3 (8), bruno +4 (8) [energia 1]
+  11. SUCESSO: todos fugiram
+
+Aprendiz (energia gasta: 14, sucesso)
+   1. derruba o quadro_chave em sala -> ninguém se assustou [energia 8]
+   2. se move de sala para corredor [energia 7]
+   3. remove o armario [energia 5]
+   4. se move de corredor para cozinha [energia 4]
+   5. se move de cozinha para biblioteca [energia 3]
+   6. usa o espelho_biblioteca (energia 3 -> 8) [energia 8]
+   7. se move de biblioteca para quarto [energia 7]
+   8. derruba o vaso_quarto em quarto -> ana +3 (3), bruno +3 (3) [energia 5]
+   9. derruba o livro_quarto em quarto -> ana +3 (6), bruno +3 (6) [energia 3]
+  10. faz barulho em quarto -> ana +3 (8), bruno +4 (8) [energia 1]
+  11. SUCESSO: todos fugiram
