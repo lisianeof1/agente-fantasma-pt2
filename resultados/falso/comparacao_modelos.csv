@@ -1,0 +1,4 @@
+modelo,parametro,acuracia_media,desvio_padrao
+Arvore de decisao,profundidade = 5,71.12,1.4455448799674133
+k-NN (grupo),k = 18,70.64,1.8736061485808575
+k-NN (scikit-learn),k = 21,70.53999999999999,1.959693853641428
