@@ -1,241 +1,237 @@
 # Agente Fantasma com Aprendizado
 
-Trabalho 2 de Inteligência Artificial — UFSCar, 2026/2, Turma B
-
-> **Estado deste README:** documento-base preparado a partir do plano do grupo e dos arquivos compartilhados. Os campos `TODO` devem ser atualizados pelo grupo com os resultados e arquivos finais antes da entrega.
-
-## Integrantes e divisão de tarefas
-
-| Integrante | Responsabilidade principal | Partes a completar |
-|---|---|---|
-| Juliana Andrade Buono | Ambiente, perfis, cenários e geração dos dados | `TODO: confirmar arquivos finais e resultados de validação do ambiente` |
-| Lisiane de Oliveira Ferreira | Modelos de aprendizado, validação e análise | Árvore, k-NN, comparação, regras aprendidas e resultados abaixo |
-| Vitória da Silva Costa | Política do agente e experimentos | Agente guloso, comparação dos três fantasmas e exemplo de execução |
-
-**Repositório:** `TODO: adicionar URL do GitHub`
-
-**Vídeo (se houver):** `TODO: adicionar link`
+**Trabalho 2 de Inteligência Artificial — UFSCar, 2026/2, Turma B**
 
 ## Sobre o projeto
 
-No Trabalho 1, o fantasma conhecia a fórmula do susto e planejava ações para fazer todos os moradores fugirem gastando energia. Neste trabalho, a casa, as ações, os custos e os cenários continuam como base, mas a reação de cada morador depende de um perfil escondido. O fantasma não observa esse perfil e aprende a estimar os pontos de susto a partir de exemplos anteriores.
+O Agente Fantasma é um agente que precisa assustar todos os moradores de uma casa assombrada até que eles fujam, gastando o mínimo possível de energia. A casa é representada por um grafo de cômodos com passagens direcionadas, objetos derrubáveis, portas trancadas, móveis bloqueadores e espelhos que recuperam energia.
 
-O núcleo obrigatório do T2 contém um ambiente em Python com perfis e ruído, geração de dados, comparação entre árvore de decisão e k-NN e uma política gulosa que usa uma previsão de susto. A busca em largura de custo uniforme (BCU) do T1 e A* são extensões opcionais, caso o núcleo esteja funcionando e haja tempo.
+Neste trabalho, o fantasma não conhece o perfil dos moradores nem sabe exatamente quanto cada ação vai assustá-los. Cada morador possui um perfil escondido — normal, medroso, cético ou dorminhoco — e o resultado das ações pode sofrer uma variação aleatória. Para estimar o susto, o projeto utiliza aprendizado supervisionado a partir de um histórico de situações gerado pelo simulador.
 
-### O que permanece do T1
+O projeto foi desenvolvido em Python. Foram implementados e comparados uma árvore de decisão e um k-NN, além de um agente guloso que utiliza previsões de susto para escolher suas ações.
 
-- Casa representada como grafo de cômodos com conexões direcionadas.
-- Energia inicial e máxima de 10; recarga de 5 no espelho.
-- Ações e custos: mover (1), barulho (2), derrubar objeto (2), remover móvel (2), arrombar porta (6) e usar espelho (0).
-- Susto limitado a 8 pontos; o morador começa a tremer em 4 e foge em 8.
-- Cenários simples, desafiador e impossível.
+## Funcionalidades
 
-### O que muda no T2
+- Simulação da casa, dos moradores, das ações e dos custos de energia.
+- Sorteio de perfis escondidos a partir de atributos visíveis dos moradores.
+- Aplicação de ruído nos resultados das ações de susto.
+- Geração de um conjunto de dados com 5.000 exemplos.
+- Treinamento e avaliação de uma árvore de decisão e de um k-NN implementado pelo grupo.
+- Comparação dos modelos por validação cruzada estratificada, acurácia e matrizes de confusão.
+- Integração do melhor modelo à política gulosa do agente.
+- Experimento comparando três previsores: ingênuo, aprendiz e oráculo.
 
-- Cada morador recebe um perfil escondido: normal, medroso, cético ou dorminhoco.
-- Há 20% de chance de o resultado de uma ação variar em ±1 ponto, conforme as regras do ambiente.
-- O agente não recebe o perfil como atributo. Ele prevê os pontos usando ação, distância, tremor, idade, se o morador está sozinho e horário.
-- O agente guloso escolhe ações com base no susto previsto e no custo. O susto efetivo continua sendo calculado pelo simulador.
+## Regras principais do ambiente
 
-## Perfis e regra de susto
+O fantasma começa com 10 unidades de energia, que também é o limite máximo. As ações possuem os seguintes custos:
 
-| Perfil | Efeito sobre os pontos-base do T1 |
+| Ação | Custo | Efeito |
+|---|---:|---|
+| Mover | 1 | Vai para um cômodo vizinho por uma passagem livre. |
+| Fazer barulho | 2 | Assusta os moradores ao alcance. |
+| Derrubar objeto | 2 | Assusta os moradores ao alcance e pode abrir uma porta ligada ao objeto. |
+| Remover móvel | 2 | Libera uma passagem bloqueada. |
+| Arrombar porta | 6 | Abre uma porta trancada. |
+| Usar espelho | 0 | Recupera 5 unidades de energia, sem ultrapassar 10. |
+
+Cada morador começa com 0 pontos de susto, começa a tremer ao atingir 4 e foge ao atingir 8. Moradores que já fugiram não recebem novos pontos.
+
+Os perfis alteram a reação aos sustos:
+
+| Perfil | Efeito |
 |---|---|
-| Normal | Mantém a regra do T1. |
-| Medroso | Multiplica os pontos por 1,5 e arredonda para baixo. |
-| Cético | Barulho rende no máximo 1 ponto; derrubar objeto segue a regra normal. |
-| Dorminhoco | Só reage se a ação ocorrer no mesmo cômodo (distância 0). |
+| Normal | Segue os pontos calculados pela regra-base. |
+| Medroso | Multiplica os pontos-base por 1,5, arredondando para baixo. |
+| Cético | Fazer barulho rende no máximo 1 ponto; derrubar objetos segue a regra normal. |
+| Dorminhoco | Só reage a ações realizadas no mesmo cômodo. |
 
-Depois do efeito do perfil, aplica-se o bônus de tremor definido no ambiente e, com probabilidade de 20%, o ruído de ±1. O resultado é limitado inferiormente a zero; o estado do morador é limitado a 8 pontos.
+Depois da aplicação do perfil e do bônus de tremor, há 20% de chance de o resultado variar em 1 ponto para mais ou para menos. O resultado não pode ser negativo e o total de susto do morador não ultrapassa 8.
 
-> **Importante sobre os dados:** a coluna `pontos` usa as classes `0`, `1`, `2`, `3` e `4`, em que `4` representa **4 ou mais** pontos recebidos naquela ação. O modelo, portanto, é um classificador; a classe `4` não representa necessariamente uma previsão numérica exata de quatro pontos.
+O perfil é sorteado quando o cenário é criado e permanece escondido do agente. O modelo recebe apenas os atributos que o fantasma consegue observar: ação, distância, estado de tremor, idade, se o morador está sozinho e horário.
 
-## Fluxo do sistema
-
-1. O ambiente sorteia moradores e perfis escondidos e aplica as regras e o ruído.
-2. O gerador cria um histórico de aproximadamente 5.000 situações e resultados.
-3. O módulo de aprendizado codifica os atributos e compara árvore de decisão e k-NN.
-4. O agente usa um dos previsores (ingênuo, aprendiz ou oráculo) para estimar o susto ao escolher uma ação.
-5. O simulador aplica o resultado real; o experimento compara taxa de sucesso e energia gasta.
-
-## Dados de treinamento
-
-Cada linha do CSV representa uma ação de susto aplicada a um morador. O perfil verdadeiro não é incluído como atributo.
-
-| Coluna | Conteúdo | Valores esperados |
-|---|---|---|
-| `acao` | Tipo de ação | `barulho`, `derrubar` |
-| `distancia` | Passagens entre o fantasma e o morador | inteiro de 0 a 2 |
-| `tremendo` | Se o morador já tremia antes da ação | 0 ou 1 |
-| `idade` | Faixa de idade | `crianca`, `adulto`, `idoso` |
-| `sozinho` | Se está sozinho no cômodo | 0 ou 1 |
-| `horario` | Horário da casa | `noite`, `madrugada` |
-| `pontos` | Classe de pontos recebidos | 0, 1, 2, 3 ou 4 (4 significa 4+) |
-
-O CSV oficial deve ficar em `dados/dados.csv`. O arquivo `src/dados_falso.csv`, gerado por `gerar_csv_falso.py`, serve para desenvolvimento e teste do fluxo; seus resultados não devem ser reportados como resultados do simulador oficial.
-
-## Modelos de aprendizado — Lisiane
-
-### Pré-processamento
-
-- Ação, idade e horário são convertidos em atributos numéricos; a idade é codificada com one-hot encoding.
-- O perfil não entra na matriz de atributos.
-- O k-NN do grupo usa distância euclidiana após normalização min-max ajustada apenas no conjunto de treino.
-
-### Árvore de decisão
-
-A implementação usa `DecisionTreeClassifier` do scikit-learn. O código avalia profundidades máximas de 1 a 15 e registra acurácia de treino e validação. A profundidade escolhida e as regras finais devem ser preenchidas depois da avaliação:
-
-- Melhor profundidade: `TODO`
-- Acurácia média de validação: `TODO% ± TODO p.p.`
-- Comentário sobre underfitting/overfitting: `TODO`
-- Duas ou três regras interpretadas: `TODO`
-
-### k-NN
-
-O projeto contém uma implementação do k-NN feita pelo grupo e uma implementação do scikit-learn para conferência. São avaliados valores de `k` de 1 a 25. O k-NN do grupo usa voto majoritário e desempata pela classe cujo vizinho aparece primeiro na lista de proximidade.
-
-- Melhor `k` do grupo: `TODO`
-- Acurácia média de validação: `TODO% ± TODO p.p.`
-- Melhor `k` do scikit-learn: `TODO`
-- Maior diferença entre as implementações: `TODO p.p.`
-
-### Validação e comparação
-
-A comparação usa validação cruzada estratificada em 10 partições, com as mesmas partições para árvore e k-NN. O código registra acurácia média e desvio-padrão e calcula matrizes de confusão com previsões fora da partição de treino.
-
-| Modelo | Melhor parâmetro | Acurácia média (%) | Desvio-padrão (p.p.) |
-|---|---:|---:|---:|
-| Árvore de decisão | `TODO` | `TODO` | `TODO` |
-| k-NN do grupo | `TODO` | `TODO` | `TODO` |
-| k-NN scikit-learn (conferência) | `TODO` | `TODO` | `TODO` |
-
-**Matriz de confusão / classes mais confundidas:** `TODO: resumir os resultados de resultados/`.
-
-**Limitação da avaliação:** os parâmetros são escolhidos com base nas mesmas partições usadas para reportar a validação cruzada. A acurácia reportada é útil para a comparação solicitada no trabalho, mas não é uma avaliação final independente em um conjunto de teste separado.
-
-### Interface para o agente
-
-`modelos.prever_susto(atributos)` recebe um dicionário com as chaves `acao`, `distancia`, `tremendo`, `idade`, `sozinho` e `horario`, e retorna uma classe inteira de 0 a 4. Os campos binários `tremendo` e `sozinho` aceitam 0/1 ou booleanos. Não passe o perfil verdadeiro para essa função.
-
-Exemplo:
-
-```python
-situacao = {
-    "acao": "derrubar",
-    "distancia": 1,
-    "tremendo": 0,
-    "idade": "idoso",
-    "sozinho": 1,
-    "horario": "noite",
-}
-pontos_previstos = prever_susto(situacao)
-```
-
-`TODO Vitória: documentar onde a política chama `prever_susto`, como converte a classe 4 (4+) em utilidade e como o agente obtém distância, tremor, idade, companhia e horário.`
-
-## Agente e experimento — Vitória
-
-O experimento compara três previsores usando a mesma política gulosa de decisão:
-
-1. **Ingênuo:** prevê o susto pela fórmula do T1, como se todos fossem normais.
-2. **Aprendiz:** usa o modelo treinado com o histórico.
-3. **Oráculo:** conhece o perfil verdadeiro e serve como limite superior de desempenho.
-
-Conforme o plano do grupo, o experimento deve rodar pelo menos 200 casas sorteadas e medir taxa de sucesso e energia média gasta nas casas em que todos fogem. No cenário impossível, os três devem falhar.
-
-| Fantasma | Taxa de sucesso (%) | Energia média gasta nas vitórias | Ações médias nas vitórias |
-|---|---:|---:|---:|
-| Ingênuo | `TODO` | `TODO` | `TODO` |
-| Aprendiz | `TODO` | `TODO` | `TODO` |
-| Oráculo | `TODO` | `TODO` | `TODO` |
-
-**Resultado principal:** `TODO Vitória: resumir o que o aprendiz melhorou em relação ao ingênuo e a distância até o oráculo.`
-
-**Exemplo de execução lado a lado:** `TODO: indicar cenário/semente e caminho do arquivo ou saída relevante.`
-
-## Estrutura dos arquivos
-
-A lista abaixo combina os arquivos compartilhados até agora com os módulos previstos no plano do grupo. Confirmem os nomes e a localização no clone antes da entrega.
+## Organização do projeto
 
 ```text
 .
 ├── README.md
 ├── requirements.txt
 ├── dados/
-│   └── dados.csv                 # conjunto oficial; não incluir perfil
+│   └── dados.csv
+├── resultados/
+│   ├── arvore_profundidade.csv
+│   ├── arvore_profundidade.png
+│   ├── knn_k.csv
+│   ├── knn_k.png
+│   ├── comparacao_modelos.csv
+│   ├── matrizes_confusao.png
+│   ├── matriz_confusao_arvore.csv
+│   ├── matriz_confusao_knn.csv
+│   ├── regras_arvore.txt
+│   ├── regras_arvore_prof3.txt
+│   ├── regras_arvore_prof3.png
+│   ├── modelo_escolhido.json
+│   └── experimento/
 ├── src/
-│   ├── ambiente.py               # regras, perfis e ruído
-│   ├── cenarios.py               # casas e sorteio de moradores (previsto no plano)
-│   ├── gerar_dados.py            # gera o CSV oficial
-│   ├── gerar_csv_falso.py        # dados sintéticos para teste do pipeline
-│   ├── verificar_csv.py          # valida contrato do CSV
-│   ├── modelos.py                # modelos, validação e prever_susto
-│   ├── avaliar_modelos.py        # tabelas, gráficos e regras da árvore
-│   ├── agente.py                 # política gulosa (previsto no plano)
-│   └── experimento.py            # comparação dos três fantasmas (previsto no plano)
-├── testes/
-│   ├── testes_ambiente.py
-│   └── testes_modelos.py
-└── resultados/                   # saídas locais da avaliação; confirmar política de versionamento
+│   ├── ambiente.py
+│   ├── gerar_dados.py
+│   ├── verificar_csv.py
+│   ├── modelos.py
+│   ├── avaliar_modelos.py
+│   ├── agente.py
+│   ├── experimento.py
+│   ├── gerar_csv_falso.py
+│   └── dados_falso.csv
+└── testes/
+    ├── testes_ambiente.py
+    └── testes_modelos.py
 ```
 
-## Instalação e execução
+## Requisitos
 
-Requer Python e as bibliotecas listadas em `requirements.txt` (`scikit-learn`, `pandas`, `numpy` e `matplotlib`). A partir da raiz do repositório, no Windows/PowerShell:
+- Python 3.10 ou superior.
+- Bibliotecas Python listadas em `requirements.txt`:
+  - `scikit-learn`
+  - `pandas`
+  - `numpy`
+  - `matplotlib`
+
+## Instalação
+
+Clone ou baixe o repositório e abra um terminal na pasta principal do projeto. Crie e ative um ambiente virtual.
+
+**Windows (PowerShell):**
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -m venv venv
+.\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
 
-New-Item -ItemType Directory -Force dados
+**Linux ou macOS:**
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Os comandos seguintes devem ser executados a partir da pasta principal do repositório.
+
+## Como executar
+
+O repositório já contém o conjunto oficial em `dados/dados.csv`. Portanto, é possível seguir diretamente para a verificação e avaliação dos modelos.
+
+### 1. Gerar os dados novamente (opcional)
+
+Para gerar 5.000 exemplos com a semente 42 e salvar no caminho utilizado pelo restante do projeto:
+
+```bash
 python src/gerar_dados.py 5000 42 dados/dados.csv
+```
+
+O comando segue o formato:
+
+```bash
+python src/gerar_dados.py <quantidade_de_exemplos> <semente> <arquivo_de_saida>
+```
+
+A coluna `perfil` não é incluída no CSV, pois representa uma informação escondida do agente.
+
+### 2. Verificar o conjunto de dados
+
+```bash
 python src/verificar_csv.py dados/dados.csv
+```
+
+O script verifica as colunas, os valores permitidos e a presença de valores vazios. O arquivo oficial deve conter as colunas `acao`, `distancia`, `tremendo`, `idade`, `sozinho`, `horario` e `pontos`.
+
+### 3. Avaliar os modelos
+
+```bash
 python src/avaliar_modelos.py
+```
+
+O script executa a validação cruzada estratificada com 10 partições, testa profundidades de 1 a 15 para a árvore e valores de `k` de 1 a 25 para o k-NN. Ao final, gera gráficos, tabelas, matrizes de confusão e regras da árvore na pasta `resultados/`. Também salva em `resultados/modelo_escolhido.json` o modelo com melhor resultado entre a árvore e o k-NN do grupo.
+
+Essa etapa deve ser executada antes do experimento para garantir que o agente utilize o modelo selecionado a partir dos dados oficiais.
+
+### 4. Executar o agente
+
+```bash
+python src/agente.py
+```
+
+Esse comando executa uma verificação dos cenários com todos os moradores no perfil normal e sem ruído, comparando o comportamento com os resultados esperados do Trabalho 1: sucesso com custo 8 no cenário simples, sucesso com custo 14 no desafiador e fracasso no impossível.
+
+### 5. Executar o experimento dos três fantasmas
+
+```bash
+python src/experimento.py
+```
+
+Por padrão, o experimento executa 200 casas sorteadas, com semente 42, divididas igualmente entre os cenários simples e desafiador. Os três previsores são executados nas mesmas casas:
+
+1. **Ingênuo:** utiliza a fórmula do Trabalho 1, considerando todos os moradores como normais.
+2. **Aprendiz:** utiliza o modelo selecionado na etapa de avaliação.
+3. **Oráculo:** conhece o perfil verdadeiro de cada morador, mas não prevê o ruído aleatório.
+
+Também é possível definir a quantidade de casas e a semente:
+
+```bash
+python src/experimento.py 400 7
+```
+
+Os resultados são salvos em `resultados/experimento/`, incluindo a tabela comparativa, o gráfico, os dados por casa, um exemplo de execução e um resumo em Markdown.
+
+## Como testar
+
+Os testes automatizados foram implementados como scripts Python e não exigem o uso do `pytest`. Execute-os a partir da pasta principal do projeto:
+
+```bash
 python testes/testes_ambiente.py
 python testes/testes_modelos.py
 ```
 
-Para testar somente o pipeline com dados artificiais:
+O primeiro script verifica as regras do ambiente, incluindo custos, portas, móveis, espelhos, perfis, ruído e cenário impossível. O segundo verifica a codificação dos atributos, a normalização, a votação do k-NN, a validação cruzada e a função `prever_susto`.
 
-```powershell
+Na execução de referência deste projeto, todos os testes passaram: **10 testes do ambiente e 22 testes dos modelos**.
+
+## Resultados de referência
+
+Com o conjunto oficial de 5.000 exemplos, a avaliação dos modelos apresentou os seguintes resultados:
+
+| Modelo | Melhor parâmetro | Acurácia média | Desvio padrão |
+|---|---:|---:|---:|
+| Árvore de decisão | Profundidade 5 | 75,76% | 2,38 p.p. |
+| k-NN do grupo | k = 24 | 75,26% | 2,44 p.p. |
+| k-NN do scikit-learn (conferência) | k = 23 | 75,38% | 2,46 p.p. |
+
+A árvore de decisão foi selecionada para o agente. Como referências, prever sempre a classe mais frequente alcançou 26,10% de acurácia, enquanto a fórmula do Trabalho 1 alcançou 68,52%.
+
+No experimento com 200 casas e semente 42, os três fantasmas tiveram taxa de sucesso de 88%. O acerto das previsões de susto foi de 61,9% para o ingênuo, 76,6% para o aprendiz e 75,1% para o oráculo. A energia média gasta nas casas com sucesso foi de 10,30, 10,35 e 10,34, respectivamente. Os três também falharam no cenário impossível, como esperado.
+
+Esses resultados são reproduzíveis com os comandos de avaliação e experimento apresentados acima. Alterações no conjunto de dados, na semente ou nas regras do simulador podem produzir valores diferentes.
+
+## Observações sobre os dados sintéticos
+
+Para testar o fluxo de aprendizado sem gerar novamente os dados do simulador, existe um gerador simplificado:
+
+```bash
 python src/gerar_csv_falso.py 5000 123
 python src/avaliar_modelos.py src/dados_falso.csv resultados/falso
 ```
 
-Não use os resultados de `resultados/falso` no relatório do experimento oficial. Rode a avaliação sem argumentos depois que o CSV oficial estiver em `dados/dados.csv`; assim o script usa o caminho padrão e salva `resultados/modelo_escolhido.json` para `prever_susto`.
+Esse comando cria `src/dados_falso.csv` e salva a avaliação em `resultados/falso/`. Esses dados são destinados a testes de desenvolvimento e **não devem ser usados como resultados oficiais do projeto**, pois não são gerados pelo ambiente principal.
 
-**TODO:** adicionar os comandos finais para executar o agente e o experimento quando Vitória concluir esses arquivos.
+## Integrantes
 
-## Testes e resultados gerados
+- **Juliana Andrade Buono:** implementação do ambiente, perfis escondidos, ruído, cenários e geração dos dados.
+- **Lisiane de Oliveira Ferreira:** implementação e avaliação dos modelos de aprendizado, validação cruzada, análise dos resultados e extração das regras da árvore.
+- **Vitória da Silva Costa:** política de decisão do agente, integração dos previsores e experimento dos três fantasmas.
 
-Os testes cobrem regras do ambiente, codificação, normalização, votação do k-NN, validação cruzada e formato/velocidade de `prever_susto`. Execute-os a partir da raiz do repositório com os comandos acima. Antes de entregar, confirmem no terminal que os testes passaram usando os dados finais.
+## Referências
 
-A avaliação dos modelos pode gerar:
-
-- `arvore_profundidade.csv` e `arvore_profundidade.png`
-- `knn_k.csv` e `knn_k.png`
-- `comparacao_modelos.csv`
-- matrizes de confusão em CSV e PNG
-- regras da árvore em texto e imagem
-- `modelo_escolhido.json` e `resumo.md`
-
-`TODO: confirmar se resultados/ será versionada ou se as figuras/tabelas finais serão anexadas ao relatório separadamente.`
-
-## Limitações e próximos passos
-
-- Os resultados dependem da distribuição de perfis e do ruído definida pelo simulador.
-- A classe final 4 agrupa resultados de 4 pontos ou mais.
-- O aprendiz estima a classe de susto a partir dos atributos visíveis; não observa o perfil.
-- A política gulosa não garante o menor custo. A busca BCU/A* é opcional e só deve ser acrescentada se o núcleo estiver pronto.
-- `TODO: Vitória e Juliana devem adicionar limitações observadas nos experimentos e ideias de trabalho futuro.`
-
-## Créditos e referências
-
-- Trabalho 1 do grupo: Agente Fantasma (regras e cenários de referência).
-- Russell, S. J.; Norvig, P. *Artificial Intelligence: A Modern Approach*. 2ª ed., 2003.
-- Naldi, M. C. Notas de aula de Inteligência Artificial, UFSCar, 2026.
-- Pedregosa, F. et al. “Scikit-learn: Machine Learning in Python.” *Journal of Machine Learning Research*, 12, 2825–2830, 2011.
-
-`TODO: adicionar referências adicionais efetivamente usadas e revisar os dados bibliográficos antes da entrega.`
+- Trabalho 1 do grupo: *Agente Fantasma*. UFSCar, 2026.
+- RUSSELL, S. J.; NORVIG, P. *Artificial Intelligence: A Modern Approach*. 2. ed. Upper Saddle River: Prentice Hall, 2003.
+- NALDI, M. C. Notas de aula de Inteligência Artificial: Aulas 8 a 11. UFSCar, 2026.
+- PEDREGOSA, F. et al. Scikit-learn: Machine Learning in Python. *Journal of Machine Learning Research*, v. 12, p. 2825–2830, 2011.
