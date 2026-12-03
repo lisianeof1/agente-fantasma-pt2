@@ -13,7 +13,7 @@ Os tres fantasmas usam exatamente esta mesma politica; so muda o previsor:
 Toda acao e executada pelo ambiente da Juliana (ambiente.aplicar), que aplica
 as regras do T1, o perfil escondido e o ruido. O agente so DECIDE.
 
-No esquema de agente com aprendizagem: o modelo da Lisiane e o
+No esquema de agente com aprendizagem (Aula 10): o modelo da Lisiane e o
 elemento de aprendizado; esta politica e o elemento de desempenho.
 
 Uso basico:
@@ -186,7 +186,8 @@ class Agente:
 
         self.estado, custo, ganhos = aplicar(self.casa, self.estado, acao, self.rng, self.ruido)
         for nome, prev in esperado.items():
-            self.previsoes.append((prev, min(ganhos.get(nome, 0), 4)))   # 4 = "4 ou mais"
+            # previsto e real na mesma escala de classes (0 a 4, sendo 4 = "4 ou mais")
+            self.previsoes.append((min(prev, 4), min(ganhos.get(nome, 0), 4)))
         self.custo_total += custo
         self.n_acoes += 1
 
